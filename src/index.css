@@ -9,9 +9,9 @@
   :root {
     --color-pure-white: #ffffff;
     --color-void-black: #000000;
-    --color-carbon: #111111;
-    --color-fog: #f5f5f7;
-    --color-ash: #cfcfcf;
+    --color-carbon: #242424;
+    --color-fog: #fff4e8;
+    --color-ash: #77716b;
 
     --font-unbounded: 'Unbounded', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
@@ -37,63 +37,63 @@
     --leading-display: 1.2;
     --tracking-display: 2.55px;
 
-    --background: 0 0% 0%;
-    --foreground: 0 0% 100%;
+    --background: 36 100% 99%;
+    --foreground: 0 0% 14%;
 
-    --card: 0 0% 7%;
-    --card-foreground: 0 0% 100%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 14%;
 
-    --popover: 0 0% 7%;
-    --popover-foreground: 0 0% 100%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 14%;
 
-    --primary: 0 0% 100%;
-    --primary-foreground: 0 0% 0%;
-    --primary-glow: 0 0% 80%;
+    --primary: 30 90% 61%;
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 30 100% 80%;
 
-    --secondary: 0 0% 81%;
-    --secondary-foreground: 0 0% 0%;
+    --secondary: 30 100% 83%;
+    --secondary-foreground: 0 0% 14%;
 
-    --muted: 0 0% 7%;
-    --muted-foreground: 0 0% 81%;
+    --muted: 30 100% 95%;
+    --muted-foreground: 28 8% 44%;
 
-    --accent: 0 0% 10%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 30 100% 92%;
+    --accent-foreground: 0 0% 14%;
 
-    --brand-accent: 0 0% 100%;
+    --brand-accent: 30 90% 61%;
 
     --destructive: 0 70% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 0 0% 100%;
-    --success-foreground: 0 0% 0%;
+    --success: 152 60% 40%;
+    --success-foreground: 0 0% 100%;
 
-    --border: 0 0% 20%;
-    --input: 0 0% 20%;
-    --ring: 0 0% 100%;
+    --border: 30 20% 85%;
+    --input: 30 20% 85%;
+    --ring: 30 90% 61%;
 
     --radius: 0px;
 
-    --gradient-primary: linear-gradient(135deg, #ffffff, #cfcfcf);
-    --gradient-hero: linear-gradient(180deg, #000000, #000000);
-    --gradient-card: linear-gradient(180deg, #111111, #111111);
-    --gradient-accent: linear-gradient(135deg, #ffffff, #cfcfcf);
+    --gradient-primary: linear-gradient(135deg, #f59e42, #ffd6ad);
+    --gradient-hero: linear-gradient(180deg, #fffcf8, #fff4e8);
+    --gradient-card: linear-gradient(180deg, #ffffff, #ffffff);
+    --gradient-accent: linear-gradient(135deg, #f59e42, #ffd6ad);
 
-    --shadow-sm: 0 1px 2px 0 rgba(255, 255, 255, 0.04);
-    --shadow-md: 0 4px 16px -4px rgba(255, 255, 255, 0.08);
-    --shadow-lg: 0 12px 32px -8px rgba(255, 255, 255, 0.12);
-    --shadow-glow: 0 8px 32px -8px rgba(255, 255, 255, 0.25);
+    --shadow-sm: 0 1px 2px 0 rgba(36, 36, 36, 0.04);
+    --shadow-md: 0 4px 16px -4px rgba(36, 36, 36, 0.08);
+    --shadow-lg: 0 12px 32px -8px rgba(36, 36, 36, 0.12);
+    --shadow-glow: 0 8px 32px -8px rgba(245, 158, 66, 0.35);
 
     --transition-base: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     --transition-smooth: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 
-    --sidebar-background: 0 0% 0%;
-    --sidebar-foreground: 0 0% 81%;
-    --sidebar-primary: 0 0% 100%;
-    --sidebar-primary-foreground: 0 0% 0%;
-    --sidebar-accent: 0 0% 7%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 0 0% 20%;
-    --sidebar-ring: 0 0% 100%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 28 8% 44%;
+    --sidebar-primary: 30 90% 61%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 30 100% 95%;
+    --sidebar-accent-foreground: 0 0% 14%;
+    --sidebar-border: 30 20% 85%;
+    --sidebar-ring: 30 90% 61%;
   }
 
   .dark {
