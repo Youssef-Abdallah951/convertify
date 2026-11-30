@@ -2,7 +2,7 @@
 
 Convertify is an all-in-one web platform that provides useful digital tools for students, creators, developers, and everyday users in one modern and responsive application.
 
-🌐 Live Demo: https://convertivy.lovable.app/
+🌐 Live Demo: https://convertify-app-nine.vercel.app/
 
 ---
 
