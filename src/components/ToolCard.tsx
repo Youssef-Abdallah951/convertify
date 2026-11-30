@@ -17,13 +17,13 @@ export function ToolCard({ tool }: { tool: Tool }) {
       >
         <Link
           to={`/tools/${tool.slug}`}
-          className="relative flex h-full flex-col gap-4 rounded-2xl border border-border bg-card/90 p-6 shadow-sm backdrop-blur-sm transition-smooth group-hover:border-primary/50 group-hover:shadow-glow"
+          className="relative flex h-full flex-col gap-4 border border-border bg-card p-6 transition-smooth group-hover:border-foreground group-hover:shadow-glow"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl gradient-primary text-primary-foreground shadow-glow transition-smooth group-hover:-rotate-6 group-hover:scale-110">
+            <span className="flex h-12 w-12 items-center justify-center border border-border bg-background text-foreground transition-smooth group-hover:-rotate-6 group-hover:scale-110">
               <Icon className="h-6 w-6" />
             </span>
-            <span className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
+            <span className="border border-border px-3 py-1 text-xs font-medium text-muted-foreground">
               {tool.category}
             </span>
           </div>
@@ -37,12 +37,12 @@ export function ToolCard({ tool }: { tool: Tool }) {
               <ArrowRight className="h-4 w-4 transition-base group-hover:translate-x-1" />
             </div>
             {tool.premium ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+              <span className="inline-flex items-center gap-1 border border-border px-2.5 py-0.5 text-xs font-medium text-foreground">
                 <Coins className="h-3 w-3" />
                 {CREDIT_COST} credits
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-medium text-success">
+              <span className="inline-flex items-center gap-1 border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                 <Gift className="h-3 w-3" />
                 Free
               </span>

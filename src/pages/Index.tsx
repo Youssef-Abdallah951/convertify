@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, Sparkles, Coins } from "lucide-react";
+import { Search, Coins } from "lucide-react";
 import { Layout } from "@/components/Layout";
 import { ToolCard } from "@/components/ToolCard";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUserCredits } from "@/hooks/useUserCredits";
 import { motion, riseItem, staggerContainer, Reveal, RevealGroup } from "@/components/motion/Reveal";
 import { Seo } from "@/components/Seo";
+import { Hero3D } from "@/components/Hero3D";
 
 const Index = () => {
   const [query, setQuery] = useState("");
@@ -49,87 +50,72 @@ const Index = () => {
 
       />
       {/* Hero */}
-      <section className="relative overflow-hidden border-b border-border/60 gradient-hero">
-        <div className="container py-16 md:py-24">
-          <motion.div
-            className="mx-auto max-w-3xl text-center"
-            variants={staggerContainer}
+      <section className="relative h-screen min-h-[640px] overflow-hidden border-b border-border">
+        <Hero3D className="absolute inset-0" />
+        <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
+          <motion.p variants={riseItem} initial="hidden" animate="show" className="mb-6 text-xs font-medium uppercase tracking-[0.4em] text-muted-foreground">
+            Convertify
+          </motion.p>
+          <motion.h1
+            variants={riseItem}
             initial="hidden"
             animate="show"
+            className="max-w-5xl text-4xl font-semibold uppercase tracking-[0.08em] md:text-7xl"
           >
-            <motion.span
-              variants={riseItem}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur"
+            One Space. Endless Possibilities.
+          </motion.h1>
+          <motion.p
+            variants={riseItem}
+            initial="hidden"
+            animate="show"
+            className="mx-auto mt-6 max-w-2xl text-sm font-light uppercase tracking-[0.25em] text-muted-foreground md:text-base"
+          >
+            Your digital workspace for smarter tools, seamless workflows, and limitless productivity.
+          </motion.p>
+          <motion.div variants={riseItem} initial="hidden" animate="show" className="mt-10 flex flex-col gap-4 sm:flex-row">
+            <button
+              onClick={() => document.getElementById("tools")?.scrollIntoView({ behavior: "smooth" })}
+              className="border border-foreground bg-transparent px-8 py-3 text-sm font-medium uppercase tracking-[0.2em] text-foreground transition-smooth hover:bg-foreground hover:text-background"
             >
-              <Sparkles className="h-3.5 w-3.5 animate-float text-primary" />
-              Free, fast & privacy-friendly
-            </motion.span>
-            <motion.h1 variants={riseItem} className="mt-5 text-4xl font-extrabold tracking-tight md:text-6xl">
-              Convertify -{" "}
-              <span className="text-gradient">All-in-One Digital Tools</span>
-            </motion.h1>
-            <motion.p variants={riseItem} className="mt-3 text-base font-semibold text-muted-foreground md:text-lg">
-              All-in-One Digital Tools Platform
-            </motion.p>
-            <motion.p
-              variants={riseItem}
-              className="mx-auto mt-5 max-w-xl text-base text-muted-foreground md:text-lg"
+              Explore Tools
+            </button>
+            <Link
+              to={user ? "/pricing" : "/auth"}
+              className="border border-foreground bg-transparent px-8 py-3 text-sm font-medium uppercase tracking-[0.2em] text-foreground transition-smooth hover:bg-foreground hover:text-background"
             >
-              Convertify brings file conversion, QR codes, developer utilities, encoding, formatting and
-              productivity tools together in one place.
-            </motion.p>
-
-
-            <motion.div variants={riseItem} className="mx-auto mt-8 max-w-xl">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search tools — try 'json' or 'word'..."
-                  className="h-14 rounded-2xl border-border bg-card/90 pl-12 pr-4 text-base shadow-md backdrop-blur transition-smooth focus-visible:ring-primary/40 focus-visible:shadow-glow"
-                  aria-label="Search tools"
-                />
-              </div>
-            </motion.div>
-
-            {user && credits && (
-              <motion.div variants={riseItem} className="mx-auto mt-5 flex max-w-xl items-center justify-center">
-                <Link
-                  to="/pricing"
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium shadow-sm transition-smooth hover:scale-105 hover:shadow-glow"
-                >
-                  <Coins className="h-4 w-4 text-primary" />
-                  {credits.isUnlimited ? (
-                    <span>Unlimited credits</span>
-                  ) : (
-                    <span>
-                      <span className="font-semibold text-foreground">{credits.credits}</span> credits
-                      remaining
-                    </span>
-                  )}
-                </Link>
-              </motion.div>
-            )}
+              Get Started
+            </Link>
           </motion.div>
         </div>
       </section>
 
       {/* Tools grid */}
-      <section className="container py-12 md:py-16">
+      <section id="tools" className="container py-16 md:py-24">
         <Reveal className="mb-6 flex items-end justify-between">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">
-              {query ? "Results" : "Browse all tools"}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {filtered.length} {filtered.length === 1 ? "tool" : "tools"} available
-            </p>
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <h2 className="text-2xl font-semibold uppercase tracking-[0.15em]">
+                {query ? "Results" : "Explore Tools"}
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {filtered.length} {filtered.length === 1 ? "tool" : "tools"} available
+              </p>
+            </div>
+            <div className="relative w-full md:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search tools..."
+                className="h-10 border-border bg-card pl-9 text-sm"
+                aria-label="Search tools"
+              />
+            </div>
           </div>
         </Reveal>
 
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-card p-12 text-center">
+          <div className="border border-dashed border-border bg-card p-12 text-center">
             <p className="text-muted-foreground">
               No tools match <span className="font-semibold text-foreground">"{query}"</span>. Try a different search.
             </p>
