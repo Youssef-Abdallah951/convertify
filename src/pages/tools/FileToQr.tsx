@@ -41,8 +41,13 @@ const FileToQr = () => {
           throw new Error("File too large");
         }
 
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        if (userError || !user) {
+          throw new Error("Sign in required to upload files.");
+        }
+
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const path = `${crypto.randomUUID()}/${safeName}`;
+        const path = `${user.id}/${crypto.randomUUID()}/${safeName}`;
         const { error } = await supabase.storage
           .from("shared-files")
           .upload(path, file, { contentType: file.type || "application/octet-stream" });

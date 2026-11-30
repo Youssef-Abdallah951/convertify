@@ -1,0 +1,1 @@
+Shared-file uploads must use the authenticated user ID as the first storage path segment so storage policies can enforce per-user ownership.
