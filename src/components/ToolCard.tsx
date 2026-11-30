@@ -17,7 +17,7 @@ export function ToolCard({ tool }: { tool: Tool }) {
       >
         <Link
           to={`/tools/${tool.slug}`}
-          className="relative flex h-full flex-col gap-4 border border-border bg-card p-6 transition-smooth group-hover:border-foreground group-hover:shadow-glow"
+          className="relative flex h-full flex-col gap-4 border border-border bg-card p-6 transition-smooth group-hover:border-foreground"
         >
           <div className="flex items-center justify-between">
             <span className="flex h-12 w-12 items-center justify-center border border-border bg-background text-foreground transition-smooth group-hover:-rotate-6 group-hover:scale-110">

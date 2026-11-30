@@ -53,14 +53,14 @@ const Index = () => {
       <section className="relative h-screen min-h-[640px] overflow-hidden border-b border-border">
         <Hero3D className="absolute inset-0" />
         <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
-          <motion.p variants={riseItem} initial="hidden" animate="show" className="mb-6 text-xs font-medium uppercase tracking-[0.4em] text-muted-foreground">
+          <motion.p variants={riseItem} initial="hidden" animate="show" className="mb-6 text-[14px] font-semibold uppercase tracking-[0.188em] text-muted-foreground">
             Convertify
           </motion.p>
           <motion.h1
             variants={riseItem}
             initial="hidden"
             animate="show"
-            className="max-w-5xl text-4xl font-semibold uppercase tracking-[0.08em] md:text-7xl"
+            className="max-w-5xl text-[32px] font-semibold uppercase tracking-[0.067em] md:text-[38px]"
           >
             One Space. Endless Possibilities.
           </motion.h1>
@@ -68,20 +68,20 @@ const Index = () => {
             variants={riseItem}
             initial="hidden"
             animate="show"
-            className="mx-auto mt-6 max-w-2xl text-sm font-light uppercase tracking-[0.25em] text-muted-foreground md:text-base"
+            className="mx-auto mt-5 max-w-2xl text-[16px] font-light uppercase tracking-[0.132em] text-muted-foreground md:text-[18px]"
           >
             Your digital workspace for smarter tools, seamless workflows, and limitless productivity.
           </motion.p>
           <motion.div variants={riseItem} initial="hidden" animate="show" className="mt-10 flex flex-col gap-4 sm:flex-row">
             <button
               onClick={() => document.getElementById("tools")?.scrollIntoView({ behavior: "smooth" })}
-              className="border border-foreground bg-transparent px-8 py-3 text-sm font-medium uppercase tracking-[0.2em] text-foreground transition-smooth hover:bg-foreground hover:text-background"
+              className="border border-foreground bg-transparent px-[30px] py-[15px] text-[15px] font-medium uppercase tracking-[0.132em] text-foreground transition-smooth hover:bg-foreground hover:text-background"
             >
               Explore Tools
             </button>
             <Link
               to={user ? "/pricing" : "/auth"}
-              className="border border-foreground bg-transparent px-8 py-3 text-sm font-medium uppercase tracking-[0.2em] text-foreground transition-smooth hover:bg-foreground hover:text-background"
+              className="border border-foreground bg-transparent px-[30px] py-[15px] text-[15px] font-medium uppercase tracking-[0.132em] text-foreground transition-smooth hover:bg-foreground hover:text-background"
             >
               Get Started
             </Link>

@@ -39,7 +39,7 @@ export function Navbar() {
         )}
       >
         <div className="container flex h-16 items-center justify-between">
-          <Link to="/" className="flex items-center gap-3 uppercase tracking-[0.2em] text-sm font-medium">
+          <Link to="/" className="flex items-center gap-3 uppercase tracking-[0.188em] text-[14px] font-semibold">
             <span className="flex h-6 w-6 items-center justify-center border border-foreground">
               <span className="h-3 w-3 border border-foreground" />
             </span>
@@ -61,10 +61,10 @@ export function Navbar() {
               className="flex h-10 w-10 items-center justify-center border border-foreground"
             >
               {open ? <X className="h-5 w-5" /> : (
-                <span className="flex flex-col gap-1.5">
-                  <span className="block h-px w-5 bg-foreground" />
-                  <span className="block h-px w-5 bg-foreground" />
-                  <span className="block h-px w-5 bg-foreground" />
+                <span className="flex flex-col gap-[6px]">
+                  <span className="block h-px w-6 bg-foreground" />
+                  <span className="block h-px w-6 bg-foreground" />
+                  <span className="block h-px w-6 bg-foreground" />
                 </span>
               )}
             </button>
