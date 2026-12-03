@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { Sparkles } from "lucide-react";
@@ -15,40 +15,224 @@ import { Seo } from "@/components/Seo";
 const emailSchema = z.string().trim().email("Please enter a valid email address").max(255);
 const passwordSchema = z.string().min(6, "Password must be at least 6 characters").max(128);
 
-/** Turn raw Supabase auth errors into clear, friendly messages. */
-function friendlyAuthError(message: string): string {
+type AuthContext = "signin" | "signup" | "reset";
+
+type AuthErrorInfo = {
+  title: string;
+  description: string;
+  /** Client-side cooldown so the user is not encouraged to hammer a rate-limited endpoint. */
+  cooldownSeconds?: number;
+};
+
+type NormalizedAuthError = {
+  message: string;
+  code?: string;
+  status?: number;
+  name?: string;
+};
+
+/** Trim and normalise an address once, before it reaches Supabase. */
+function normalizeEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function normalizeAuthError(error: unknown): NormalizedAuthError {
+  if (typeof error === "object" && error !== null) {
+    const value = error as Record<string, unknown>;
+    return {
+      message: typeof value.message === "string" ? value.message : "Unknown error",
+      code: typeof value.code === "string" ? value.code : undefined,
+      status: typeof value.status === "number" ? value.status : undefined,
+      name: typeof value.name === "string" ? value.name : undefined,
+    };
+  }
+  if (typeof error === "string") return { message: error };
+  return { message: "Unknown error" };
+}
+
+/**
+ * Converts Supabase Auth failures into accurate, user-facing messages.
+ *
+ * Mapping is driven by the stable `code` / `status` fields first and only falls
+ * back to the message text afterwards, so unrelated backend failures are never
+ * reported as an "invalid email".
+ */
+function describeAuthError(error: unknown, context: AuthContext): AuthErrorInfo {
+  const { message, code, status, name } = normalizeAuthError(error);
   const m = message.toLowerCase();
-  if (m.includes("invalid login credentials")) return "Incorrect email or password. Please try again.";
-  if (m.includes("email not confirmed")) return "Please confirm your email before signing in.";
-  if (m.includes("user already registered") || m.includes("already been registered"))
-    return "An account with this email already exists. Try signing in instead.";
-  if (m.includes("password should be") || m.includes("weak"))
-    return "Please choose a stronger password (at least 6 characters).";
-  if (m.includes("rate limit") || m.includes("too many"))
-    return "Too many attempts. Please wait a moment and try again.";
-  if (m.includes("network")) return "Network error. Check your connection and try again.";
-  return message;
+
+  if (
+    name === "AuthRetryableFetchError" ||
+    m.includes("failed to fetch") ||
+    m.includes("networkerror") ||
+    m.includes("network error") ||
+    m.includes("load failed")
+  ) {
+    return {
+      title: "Network error",
+      description: "We couldn't reach the authentication service. Check your connection and try again.",
+    };
+  }
+
+  if (code === "over_email_send_rate_limit" || m.includes("email rate limit")) {
+    return {
+      title: "Too many confirmation emails",
+      description:
+        "Too many confirmation emails have been sent recently. Please wait up to an hour before trying again, or contact support.",
+      cooldownSeconds: 60 * 60,
+    };
+  }
+
+  if (status === 429 || code === "over_request_rate_limit" || m.includes("too many") || m.includes("rate limit")) {
+    return {
+      title: "Too many attempts",
+      description: "Too many requests were made from this device. Please wait a few minutes and try again.",
+      cooldownSeconds: 5 * 60,
+    };
+  }
+
+  if (code === "email_address_invalid" || m.includes("email address is invalid")) {
+    return {
+      title: "Email not accepted",
+      description:
+        "Please use a different email address. Example and test domains (such as example.com) are not supported.",
+    };
+  }
+
+  if (code === "email_address_not_authorized" || m.includes("email address not authorized")) {
+    return {
+      title: "Confirmation email not allowed",
+      description:
+        "We can't send a confirmation email to that address right now. Please try again later or contact support.",
+    };
+  }
+
+  if (code === "validation_failed" || m.includes("invalid format") || m.includes("unable to validate email")) {
+    return {
+      title: "Invalid email",
+      description: "Please enter a valid email address, for example name@domain.com.",
+    };
+  }
+
+  if (
+    code === "email_exists" ||
+    code === "user_already_exists" ||
+    m.includes("already registered") ||
+    m.includes("already been registered") ||
+    m.includes("user already exists")
+  ) {
+    return {
+      title: "Account already exists",
+      description: "An account with this email already exists. Try signing in instead.",
+    };
+  }
+
+  if (code === "weak_password" || m.includes("password should be") || m.includes("weak password")) {
+    return {
+      title: "Choose a stronger password",
+      description: "Use at least 6 characters and avoid common or easily guessed passwords.",
+    };
+  }
+
+  if (code === "email_not_confirmed" || m.includes("email not confirmed")) {
+    return {
+      title: "Email not confirmed",
+      description: "Please confirm your email before signing in. Check your inbox for the confirmation link.",
+    };
+  }
+
+  if (code === "invalid_credentials" || m.includes("invalid login credentials")) {
+    return {
+      title: "Sign in failed",
+      description: "Incorrect email or password. Please try again.",
+    };
+  }
+
+  if (code === "signup_disabled" || code === "email_provider_disabled") {
+    return {
+      title: "Sign-ups unavailable",
+      description: "New email sign-ups are temporarily disabled.",
+    };
+  }
+
+  if (code === "user_banned") {
+    return {
+      title: "Account unavailable",
+      description: "This account has been temporarily blocked. Please contact support.",
+    };
+  }
+
+  if (code === "request_timeout" || code === "unexpected_failure" || (typeof status === "number" && status >= 500)) {
+    return {
+      title: "Authentication service unavailable",
+      description: "The authentication service is temporarily unavailable. Please try again in a moment.",
+    };
+  }
+
+  const titles: Record<AuthContext, string> = {
+    signin: "Sign in failed",
+    signup: "Sign up failed",
+    reset: "Could not send email",
+  };
+
+  return { title: titles[context], description: message };
 }
 
 export default function Auth() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = params.get("next") || "/";
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, isAdmin } = useAuth();
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [mode, setMode] = useState<"auth" | "forgot">("auth");
+  const [tab, setTab] = useState<"signin" | "signup">("signin");
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState<string | null>(null);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  // A ref lock is a hard guard against double submits; state updates are async.
+  const submitLockRef = useRef(false);
+
+  const cooldownRemaining = Math.max(0, Math.ceil((cooldownUntil - nowTick) / 1000));
+  const onCooldown = cooldownRemaining > 0;
+  const busy = loading || onCooldown;
 
   useEffect(() => {
-    if (!authLoading && user) navigate(next, { replace: true });
-  }, [user, authLoading, navigate, next]);
+    if (!authLoading && user) {
+      if (isAdmin) navigate("/admin/payments", { replace: true });
+      else navigate(next, { replace: true });
+    }
+  }, [user, authLoading, isAdmin, navigate, next]);
+
+  useEffect(() => {
+    if (!cooldownUntil) return;
+    setNowTick(Date.now());
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setNowTick(now);
+      if (now >= cooldownUntil) window.clearInterval(id);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [cooldownUntil]);
+
+  function startCooldown(seconds: number) {
+    const now = Date.now();
+    setNowTick(now);
+    setCooldownUntil(now + seconds * 1000);
+  }
+
+  function formRedirect(path: string): string {
+    return `${window.location.origin}${path}`;
+  }
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
-    if (loading) return;
-    const ev = emailSchema.safeParse(email);
+    if (submitLockRef.current) return;
+
+    const normalizedEmail = normalizeEmail(email);
+    const ev = emailSchema.safeParse(normalizedEmail);
     const pv = passwordSchema.safeParse(password);
     if (!ev.success || !pv.success) {
       toast({
@@ -58,21 +242,50 @@ export default function Auth() {
       });
       return;
     }
-    setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setLoading(false);
-    if (error) {
-      toast({ title: "Sign in failed", description: friendlyAuthError(error.message), variant: "destructive" });
+
+    if (onCooldown) {
+      toast({
+        title: "Please wait",
+        description: `Try again in ${cooldownRemaining} seconds.`,
+        variant: "destructive",
+      });
       return;
     }
-    toast({ title: "Welcome back!", description: "You're signed in." });
-    navigate(next, { replace: true });
+
+    submitLockRef.current = true;
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+      if (error) {
+        console.error("[Auth] signInWithPassword failed", { code: error.code, status: error.status });
+        const info = describeAuthError(error, "signin");
+        if (info.cooldownSeconds) startCooldown(info.cooldownSeconds);
+        toast({ title: info.title, description: info.description, variant: "destructive" });
+        return;
+      }
+
+      setAwaitingConfirmation(null);
+      toast({ title: "Welcome back!", description: "You're signed in." });
+      // useAuth resolves the role from the database; the effect above redirects.
+    } catch (error) {
+      const normalized = normalizeAuthError(error);
+      console.error("[Auth] signInWithPassword threw", { code: normalized.code, name: normalized.name });
+      const info = describeAuthError(error, "signin");
+      if (info.cooldownSeconds) startCooldown(info.cooldownSeconds);
+      toast({ title: info.title, description: info.description, variant: "destructive" });
+    } finally {
+      submitLockRef.current = false;
+      setLoading(false);
+    }
   }
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
-    if (loading) return;
-    const ev = emailSchema.safeParse(email);
+    if (submitLockRef.current) return;
+
+    const normalizedEmail = normalizeEmail(email);
+    const ev = emailSchema.safeParse(normalizedEmail);
     const pv = passwordSchema.safeParse(password);
     if (!ev.success || !pv.success) {
       toast({
@@ -82,68 +295,130 @@ export default function Auth() {
       });
       return;
     }
-    setLoading(true);
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/`,
-        data: { display_name: name.trim() || email.split("@")[0] },
-      },
-    });
-    setLoading(false);
-    if (error) {
-      toast({ title: "Sign up failed", description: friendlyAuthError(error.message), variant: "destructive" });
+
+    if (onCooldown) {
+      toast({
+        title: "Please wait",
+        description: `Try again in ${cooldownRemaining} seconds.`,
+        variant: "destructive",
+      });
       return;
     }
-    // With auto-confirm enabled, a session is returned immediately.
-    if (data.session) {
-      toast({ title: "Account created!", description: "Welcome to Convertify — enjoy your 20 free credits." });
-      navigate(next, { replace: true });
-    } else {
-      toast({ title: "Check your email", description: "We sent a confirmation link to verify your account." });
+
+    submitLockRef.current = true;
+    setLoading(true);
+    setAwaitingConfirmation(null);
+
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: normalizedEmail,
+        password,
+        options: {
+          emailRedirectTo: formRedirect("/auth/callback"),
+          data: { display_name: name.trim() || normalizedEmail.split("@")[0] },
+        },
+      });
+
+      if (error) {
+        console.error("[Auth] signUp failed", { code: error.code, status: error.status });
+        const info = describeAuthError(error, "signup");
+        if (info.cooldownSeconds) startCooldown(info.cooldownSeconds);
+        toast({ title: info.title, description: info.description, variant: "destructive" });
+        return;
+      }
+
+      // With email confirmation enabled, Supabase returns a fake user with an
+      // empty identities array when the address is already registered.
+      if (
+        !data.session &&
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+      ) {
+        setPassword("");
+        setTab("signin");
+        toast({
+          title: "Account already exists",
+          description: "An account with this email already exists. Sign in instead.",
+        });
+        return;
+      }
+
+      setPassword("");
+
+      if (data.session) {
+        toast({
+          title: "Account created!",
+          description: "Welcome to Convertify — enjoy your 20 free credits.",
+        });
+        // useAuth resolves the role from the database; the effect above redirects.
+      } else {
+        // Confirmation email required. Supabase enforces a 60s window per user.
+        setAwaitingConfirmation(normalizedEmail);
+        startCooldown(60);
+        toast({
+          title: "Check your email",
+          description: `We sent a confirmation link to ${normalizedEmail}.`,
+        });
+      }
+    } catch (error) {
+      const normalized = normalizeAuthError(error);
+      console.error("[Auth] signUp threw", { code: normalized.code, name: normalized.name });
+      const info = describeAuthError(error, "signup");
+      if (info.cooldownSeconds) startCooldown(info.cooldownSeconds);
+      toast({ title: info.title, description: info.description, variant: "destructive" });
+    } finally {
+      submitLockRef.current = false;
+      setLoading(false);
     }
   }
 
   async function handleForgot(e: React.FormEvent) {
     e.preventDefault();
-    if (loading) return;
-    const ev = emailSchema.safeParse(email);
+    if (submitLockRef.current) return;
+
+    const normalizedEmail = normalizeEmail(email);
+    const ev = emailSchema.safeParse(normalizedEmail);
     if (!ev.success) {
       toast({ title: "Check your email", description: ev.error.issues[0].message, variant: "destructive" });
       return;
     }
-    setLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    setLoading(false);
-    if (error) {
-      toast({ title: "Could not send email", description: friendlyAuthError(error.message), variant: "destructive" });
-      return;
-    }
-    toast({ title: "Email sent", description: "Check your inbox for a password reset link." });
-    setMode("auth");
-  }
 
-  async function handleGoogle() {
-    if (loading) return;
-    setLoading(true);
-    try {
-      sessionStorage.setItem("convertify_auth_next", next);
-    } catch {
-      // ignore storage errors
-    }
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-    setLoading(false);
-    if (error) {
-      toast({ title: "Google sign-in failed", description: friendlyAuthError(error.message), variant: "destructive" });
+    if (onCooldown) {
+      toast({
+        title: "Please wait",
+        description: `Try again in ${cooldownRemaining} seconds.`,
+        variant: "destructive",
+      });
       return;
+    }
+
+    submitLockRef.current = true;
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+        redirectTo: formRedirect("/reset-password"),
+      });
+      if (error) {
+        console.error("[Auth] resetPasswordForEmail failed", { code: error.code, status: error.status });
+        const info = describeAuthError(error, "reset");
+        if (info.cooldownSeconds) startCooldown(info.cooldownSeconds);
+        toast({ title: info.title, description: info.description, variant: "destructive" });
+        return;
+      }
+      setAwaitingConfirmation(null);
+      toast({ title: "Email sent", description: "Check your inbox for a password reset link." });
+      setMode("auth");
+    } catch (error) {
+      const normalized = normalizeAuthError(error);
+      console.error("[Auth] resetPasswordForEmail threw", { code: normalized.code, name: normalized.name });
+      const info = describeAuthError(error, "reset");
+      if (info.cooldownSeconds) startCooldown(info.cooldownSeconds);
+      toast({ title: info.title, description: info.description, variant: "destructive" });
+    } finally {
+      submitLockRef.current = false;
+      setLoading(false);
     }
   }
 
@@ -168,28 +443,31 @@ export default function Auth() {
         </CardHeader>
         <CardContent>
           {mode === "forgot" ? (
-            <form onSubmit={handleForgot} className="space-y-3">
+            <form onSubmit={handleForgot} className="space-y-3" noValidate>
               <div className="space-y-1">
                 <Label htmlFor="fp-email">Email</Label>
                 <Input id="fp-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
               </div>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Sending..." : "Send reset link"}
+              <Button type="submit" className="w-full" disabled={busy}>
+                {loading ? "Sending..." : onCooldown ? `Try again in ${cooldownRemaining}s` : "Send reset link"}
               </Button>
+              {onCooldown && (
+                <p className="text-xs text-muted-foreground text-center">Please wait before requesting another email.</p>
+              )}
               <Button type="button" variant="ghost" className="w-full" onClick={() => setMode("auth")}>
                 Back to sign in
               </Button>
             </form>
           ) : (
             <>
-              <Tabs defaultValue="signin">
+              <Tabs value={tab} onValueChange={(value) => setTab(value as "signin" | "signup")}>
                 <TabsList className="grid w-full grid-cols-2 mb-4">
                   <TabsTrigger value="signin">Sign in</TabsTrigger>
                   <TabsTrigger value="signup">Sign up</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="signin">
-                  <form onSubmit={handleSignIn} className="space-y-3">
+                  <form onSubmit={handleSignIn} className="space-y-3" noValidate>
                     <div className="space-y-1">
                       <Label htmlFor="si-email">Email</Label>
                       <Input id="si-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -198,9 +476,12 @@ export default function Auth() {
                       <Label htmlFor="si-pass">Password</Label>
                       <Input id="si-pass" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
                     </div>
-                    <Button type="submit" className="w-full" disabled={loading}>
-                      {loading ? "Signing in..." : "Sign in"}
+                    <Button type="submit" className="w-full" disabled={busy}>
+                      {loading ? "Signing in..." : onCooldown ? `Try again in ${cooldownRemaining}s` : "Sign in"}
                     </Button>
+                    {onCooldown && (
+                      <p className="text-xs text-muted-foreground text-center">Too many attempts. Please wait before trying again.</p>
+                    )}
                     <button
                       type="button"
                       className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors"
@@ -212,7 +493,7 @@ export default function Auth() {
                 </TabsContent>
 
                 <TabsContent value="signup">
-                  <form onSubmit={handleSignUp} className="space-y-3">
+                  <form onSubmit={handleSignUp} className="space-y-3" noValidate>
                     <div className="space-y-1">
                       <Label htmlFor="su-name">Name (optional)</Label>
                       <Input id="su-name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -225,24 +506,27 @@ export default function Auth() {
                       <Label htmlFor="su-pass">Password</Label>
                       <Input id="su-pass" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
                     </div>
-                    <Button type="submit" className="w-full" disabled={loading}>
-                      {loading ? "Creating..." : "Create account"}
+                    <Button type="submit" className="w-full" disabled={busy}>
+                      {loading ? "Creating..." : onCooldown ? `Try again in ${cooldownRemaining}s` : "Create account"}
                     </Button>
-                    <p className="text-xs text-muted-foreground text-center">You'll get 20 free credits on signup.</p>
+                    {awaitingConfirmation ? (
+                      <p className="text-xs text-muted-foreground text-center">
+                        Confirmation email sent to{" "}
+                        <span className="font-medium text-foreground">{awaitingConfirmation}</span>. Check your spam
+                        folder if you don't see it.
+                      </p>
+                    ) : onCooldown ? (
+                      <p className="text-xs text-muted-foreground text-center">
+                        Please wait before requesting another confirmation email.
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground text-center">You'll get 20 free credits on signup.</p>
+                    )}
                   </form>
                 </TabsContent>
               </Tabs>
 
-              <div className="relative my-4">
-                <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground">Or</span>
-                </div>
-              </div>
-
-              <Button type="button" variant="outline" className="w-full" onClick={handleGoogle} disabled={loading}>
-                Continue with Google
-              </Button>
+              {/* Google Sign-In removed */}
             </>
           )}
         </CardContent>

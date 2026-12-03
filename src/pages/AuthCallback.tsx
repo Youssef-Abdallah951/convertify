@@ -80,7 +80,7 @@ export default function AuthCallback() {
         <CardHeader>
           <CardTitle>{error ? "Sign-in failed" : "Signing you in…"}</CardTitle>
           <CardDescription>
-            {error ? "We couldn't complete your Google sign-in." : "Please wait while we finish setting up your session."}
+            {error ? "We couldn't complete sign-in." : "Please wait while we finish setting up your session."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
